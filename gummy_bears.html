@@ -1,0 +1,1528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gummy Bears.</title>
+<style>
+  :root {
+    --ink: #151515;
+    --muted: #7d7973;
+    --line: rgba(21, 21, 21, 0.10);
+    --serif: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", "Cormorant Garamond", "Hoefler Text", "Georgia", "Times New Roman", serif;
+    --sans: "Helvetica Neue", "Inter", "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; color: var(--ink); overflow: hidden; }
+  body { font-family: var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-user-select: none; user-select: none; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: none; outline: none; }
+
+  .masthead { position: fixed; left: clamp(20px, 4.2vw, 76px); top: clamp(18px, 4.2vh, 58px); pointer-events: none; z-index: 2; }
+  .masthead h1 { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(56px, 10.6vw, 196px); line-height: 0.84; letter-spacing: -0.035em; }
+  .masthead h1 span { display: block; }
+  .masthead h1 span + span { margin-left: 0.46em; }
+  .lede { margin: clamp(14px, 2.4vh, 30px) 0 0; max-width: 30ch; font-size: clamp(13px, 1.02vw, 17px); line-height: 1.5; color: var(--muted); }
+
+  .card { position: fixed; right: clamp(14px, 3.4vw, 60px); bottom: clamp(14px, 5vh, 60px); width: 262px; padding: 22px 22px 20px; background: rgba(255, 255, 255, 0.84); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 30px 60px -42px rgba(0, 0, 0, 0.4); z-index: 3; }
+  .label { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .swatches { display: flex; gap: 11px; margin: 13px 0 9px; }
+  .swatch { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: radial-gradient(circle at 33% 27%, rgba(255, 255, 255, 0.95) 0 7%, rgba(255, 255, 255, 0) 27%), var(--c); box-shadow: inset 0 -6px 9px rgba(0, 0, 0, 0.17), inset 0 2px 3px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.06); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .swatch:hover { transform: translateY(-2px) scale(1.06); }
+  .swatch[aria-pressed="true"] { box-shadow: inset 0 -6px 9px rgba(0, 0, 0, 0.17), inset 0 2px 3px rgba(255, 255, 255, 0.55), 0 0 0 2px #fff, 0 0 0 3px var(--ink); }
+  .flavor-name { font-family: var(--serif); font-style: italic; font-size: 18px; line-height: 22px; height: 22px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 18px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; margin: 5px 0 0; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -7px; border-radius: 50%; background: #fff; border: 1.5px solid var(--ink); }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--ink); }
+  input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #fff; border: 1.5px solid var(--ink); }
+  .readouts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .readout b { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 34px; line-height: 1; margin-top: 9px; font-variant-numeric: tabular-nums; }
+  .pour { width: 100%; height: 46px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: 500 13px/1 var(--sans); letter-spacing: 0.04em; cursor: pointer; transition: transform 0.15s ease, background 0.2s ease; }
+  .pour:hover { background: #000; transform: translateY(-1px); }
+  .pour:active { transform: translateY(1px) scale(0.985); }
+
+  .hint { position: fixed; left: clamp(20px, 4.2vw, 76px); bottom: clamp(16px, 4.6vh, 56px); margin: 0; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); pointer-events: none; z-index: 2; }
+  #cursor { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; transition: opacity 0.2s ease; }
+  #cursor i { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid rgba(21, 21, 21, 0.5); background: rgba(21, 21, 21, 0); transform: scale(0.4); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease; }
+  #cursor.grab i { transform: scale(1); border-color: var(--grab, rgba(21, 21, 21, 0.8)); background: var(--grabfill, rgba(21, 21, 21, 0.05)); }
+  #cursor.hide { opacity: 0; }
+  #fail { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 14px; color: var(--muted); display: none; z-index: 6; }
+
+  @media (max-width: 720px) {
+    .card { left: 14px; right: 14px; bottom: 14px; width: auto; padding: 16px 18px 16px; }
+    .hint { display: none; }
+    .readouts { margin: 12px 0 14px; padding-top: 12px; }
+    .readout b { font-size: 28px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="stage" tabindex="-1" aria-label="Interactive gummy bears on a white table"></canvas>
+
+<header class="masthead">
+  <h1><span>Gummy</span><span>Bears.</span></h1>
+  <p class="lede">Soft-body candy you can grab, stretch, squash and throw.</p>
+</header>
+
+<aside class="card" id="card">
+  <div class="label">Flavors</div>
+  <div class="swatches" id="swatches" role="group" aria-label="Flavors"></div>
+  <div class="flavor-name" id="flavorName">Cherry</div>
+  <div class="row"><label class="label" for="wobble">Wobble</label><span class="label" id="wobbleVal">50</span></div>
+  <input id="wobble" type="range" min="0" max="100" value="50" step="1" aria-label="Wobble">
+  <div class="readouts">
+    <div class="readout"><span class="label">Stretch</span><b id="stretch">100%</b></div>
+    <div class="readout"><span class="label">Bounces</span><b id="bounces">0</b></div>
+  </div>
+  <button class="pour" id="pour" type="button">Pour more bears</button>
+</aside>
+
+<p class="hint">Grab · pull · squash · throw</p>
+<div id="cursor" class="hide" aria-hidden="true"><i></i></div>
+<div id="fail">Could not load three.js from the CDN. Check your connection and reload.</div>
+
+<script type="x-shader/x-vertex" id="vs-table">
+varying vec3 vWorld;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+</script>
+<script type="x-shader/x-fragment" id="fs-table">
+uniform sampler2D uShadow;
+uniform mat4 uShadowMat;
+uniform vec3 uNear;
+uniform vec3 uFar;
+uniform vec3 uShade;
+varying vec3 vWorld;
+void main() {
+  vec4 sc = uShadowMat * vec4(vWorld, 1.0);
+  vec3 sh = texture2D(uShadow, sc.xy * 0.5 + 0.5).rgb;
+  vec2 pc = vWorld.xz - vec2(-0.5, 0.2);
+  float pool = exp(-dot(pc, pc) / 30.0);
+  vec3 base = mix(uFar, uShade, pool);
+  gl_FragColor = vec4(base * sh, 1.0);
+  #include <colorspace_fragment>
+}
+</script>
+<script type="x-shader/x-vertex" id="vs-blur">
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+</script>
+<script type="x-shader/x-fragment" id="fs-blur">
+uniform sampler2D uTex;
+uniform vec2 uDir;
+varying vec2 vUv;
+void main() {
+  vec3 c = texture2D(uTex, vUv).rgb * 0.1964825501511404;
+  c += (texture2D(uTex, vUv + uDir * 1.411764705882353).rgb + texture2D(uTex, vUv - uDir * 1.411764705882353).rgb) * 0.2969069646728344;
+  c += (texture2D(uTex, vUv + uDir * 3.2941176470588234).rgb + texture2D(uTex, vUv - uDir * 3.2941176470588234).rgb) * 0.09447039785044732;
+  c += (texture2D(uTex, vUv + uDir * 5.176470588235294).rgb + texture2D(uTex, vUv - uDir * 5.176470588235294).rgb) * 0.010381362401148057;
+  gl_FragColor = vec4(c, 1.0);
+}
+</script>
+<script type="x-shader/x-vertex" id="vs-deform">
+attribute vec4 aW;
+attribute vec4 aI;
+attribute float aThick;
+attribute vec4 aS;
+attribute vec3 aAX;
+attribute vec3 aOF;
+uniform mat3 uM;
+uniform mat3 uMi;
+uniform vec3 uT[12];
+uniform float uThin[8];
+uniform float uScale;
+// the rest mesh is skinned from the mass points: an affine frame plus the leftover stretch of
+// every mass point, and strands that get thinner as they are pulled
+vec3 gummyPos() {
+  vec3 p = position;
+  if (aS.y > 0.001) p = aAX + aOF * (1.0 + aS.y * (uThin[int(aS.x + 0.5)] - 1.0));
+  vec3 res = uT[int(aI.x + 0.5)] * aW.x + uT[int(aI.y + 0.5)] * aW.y + uT[int(aI.z + 0.5)] * aW.z + uT[int(aI.w + 0.5)] * aW.w;
+  return uScale * (uM * p + res);
+}
+vec3 gummyNormal() { return normalize(normal * uMi); }
+</script>
+<script type="x-shader/x-vertex" id="vs-tint">
+varying float vThick;
+varying vec3 vN;
+varying vec3 vW;
+void main() {
+  vThick = aThick * uScale;
+  vec4 w = modelMatrix * vec4(gummyPos(), 1.0);
+  vW = w.xyz;
+  vN = gummyNormal();
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+</script>
+<script type="x-shader/x-fragment" id="fs-tint">
+uniform vec3 uSigma;
+uniform float uCloud;
+varying float vThick;
+varying vec3 vN;
+varying vec3 vW;
+void main() {
+  vec3 V = normalize(cameraPosition - vW);
+  float rim = 1.0 - clamp(dot(normalize(vN), V), 0.0, 1.0);
+  float d = vThick + rim * rim * 0.10;
+  vec3 T = exp(-uSigma * d);
+  float S = 1.0 - exp(-uCloud * d);
+  gl_FragColor = vec4(T * (1.0 - S), 1.0);
+}
+</script>
+<script type="x-shader/x-vertex" id="vs-shadow">
+void main() {
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(gummyPos(), 1.0);
+}
+</script>
+<script type="x-shader/x-fragment" id="fs-shadow">
+uniform vec3 uTint;
+uniform float uStrength;
+void main() {
+  gl_FragColor = vec4(mix(vec3(1.0), uTint, uStrength), 1.0);
+}
+</script>
+<script type="module">
+/*<physics>*/
+const PHYS = (function () {
+  'use strict';
+
+  // ------------------------------------------------------------------ rest shape
+  // name, x, y, z, mass, rx, ry, rz   (design units: the bear is about 1.24 tall)
+  var NP = 12;   // the last two are physics-only sole points (not rendered, not grabbable)
+  var DEF = [
+    ['body',   0.000,  0.050, -0.010, 0.21, 0.250, 0.240, 0.200],
+    ['belly',  0.000, -0.150,  0.020, 0.26, 0.295, 0.260, 0.225],
+    ['head',   0.000,  0.470, -0.010, 0.18, 0.275, 0.255, 0.235],
+    ['earL',  -0.170,  0.700, -0.090, 0.03, 0.090, 0.090, 0.065],
+    ['earR',   0.170,  0.700, -0.090, 0.03, 0.090, 0.090, 0.065],
+    ['snout',  0.000,  0.400,  0.250, 0.05, 0.120, 0.095, 0.110],
+    ['handL', -0.300,  0.060,  0.120, 0.04, 0.085, 0.090, 0.080],
+    ['handR',  0.300,  0.060,  0.120, 0.04, 0.085, 0.090, 0.080],
+    ['footL', -0.175, -0.420,  0.050, 0.08, 0.110, 0.100, 0.125],
+    ['footR',  0.175, -0.420,  0.050, 0.08, 0.110, 0.100, 0.125],
+    // sole points: a gummy bear stands on a wide flat bottom, not on two toe tips
+    ['soleB',  0.000, -0.420, -0.200, 0.04, 0.120, 0.100, 0.100, 1],
+    ['soleF',  0.000, -0.420,  0.170, 0.04, 0.100, 0.100, 0.100, 1]
+  ];
+  var I_BODY = 0, I_BELLY = 1, I_HEAD = 2, I_EARL = 3, I_EARR = 4, I_SNOUT = 5, I_HANDL = 6, I_HANDR = 7, I_FOOTL = 8, I_FOOTR = 9, I_SOLEB = 10, I_SOLEF = 11;
+
+  // rendered strands (neck, arms, legs, ears, snout): i, j, stiffness, radius at i, radius at j
+  var LINKS = [
+    [I_BODY, I_HEAD, 170, 0.165, 0.150],
+    [I_BODY, I_HANDL, 70, 0.120, 0.070],
+    [I_BODY, I_HANDR, 70, 0.120, 0.070],
+    [I_BELLY, I_FOOTL, 420, 0.150, 0.095],
+    [I_BELLY, I_FOOTR, 420, 0.150, 0.095],
+    [I_HEAD, I_EARL, 220, 0.090, 0.075],
+    [I_HEAD, I_EARR, 220, 0.090, 0.075],
+    [I_HEAD, I_SNOUT, 220, 0.120, 0.100]
+  ];
+  // structural springs (not rendered): i, j, stiffness
+  var BRACES = [
+    [I_BODY, I_BELLY, 520],
+    [I_HANDL, I_BELLY, 40], [I_HANDR, I_BELLY, 40],
+    [I_FOOTL, I_FOOTR, 160],
+    [I_HEAD, I_HANDL, 25], [I_HEAD, I_HANDR, 25],
+    [I_BODY, I_FOOTL, 140], [I_BODY, I_FOOTR, 140],
+    [I_EARL, I_EARR, 35],
+    [I_BELLY, I_SOLEB, 420], [I_FOOTL, I_SOLEB, 220], [I_FOOTR, I_SOLEB, 220],
+    [I_BELLY, I_SOLEF, 420], [I_FOOTL, I_SOLEF, 280], [I_FOOTR, I_SOLEF, 280],
+    [I_SOLEB, I_SOLEF, 220]
+  ];
+  var NL = LINKS.length, NB = BRACES.length;
+
+  var MASS = new Float64Array(NP), INV_M = new Float64Array(NP);
+  var SHAPE = new Float64Array(NP * 3), RMAX = new Float64Array(NP);
+  var REST = new Float64Array(NP * 3);
+  var LINK_REST = new Float64Array(NL), BRACE_REST = new Float64Array(NB);
+  var i, o, mt = 0, rcx = 0, rcy = 0, rcz = 0;
+
+  function invert3(m, out) {
+    var a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5], g = m[6], h = m[7], k = m[8];
+    var A = e * k - f * h, B = -(d * k - f * g), C = d * h - e * g;
+    var det = a * A + b * B + c * C;
+    if (Math.abs(det) < 1e-12) det = det < 0 ? -1e-12 : 1e-12;
+    var id = 1 / det;
+    out[0] = A * id; out[1] = -(b * k - c * h) * id; out[2] = (b * f - c * e) * id;
+    out[3] = B * id; out[4] = (a * k - c * g) * id; out[5] = -(a * f - c * d) * id;
+    out[6] = C * id; out[7] = -(a * h - b * g) * id; out[8] = (a * e - b * d) * id;
+  }
+  function restDist(a, b) {
+    var dx = REST[a * 3] - REST[b * 3], dy = REST[a * 3 + 1] - REST[b * 3 + 1], dz = REST[a * 3 + 2] - REST[b * 3 + 2];
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+
+  for (i = 0; i < NP; i++) {
+    o = i * 3;
+    MASS[i] = DEF[i][4]; INV_M[i] = 1 / MASS[i];
+    SHAPE[o] = DEF[i][5]; SHAPE[o + 1] = DEF[i][6]; SHAPE[o + 2] = DEF[i][7];
+    RMAX[i] = Math.max(DEF[i][5], DEF[i][6], DEF[i][7]);
+    rcx += MASS[i] * DEF[i][1]; rcy += MASS[i] * DEF[i][2]; rcz += MASS[i] * DEF[i][3]; mt += MASS[i];
+  }
+  rcx /= mt; rcy /= mt; rcz /= mt;
+  for (i = 0; i < NP; i++) {
+    o = i * 3;
+    REST[o] = DEF[i][1] - rcx; REST[o + 1] = DEF[i][2] - rcy; REST[o + 2] = DEF[i][3] - rcz;
+  }
+  for (i = 0; i < NL; i++) LINK_REST[i] = restDist(LINKS[i][0], LINKS[i][1]);
+  for (i = 0; i < NB; i++) BRACE_REST[i] = restDist(BRACES[i][0], BRACES[i][1]);
+  // per grabbed-point fit data: rest centre and second moments of the remaining free points
+  var FIT_C = [], FIT_A = [], ZREG = 0.008, STIFF = 90;
+  (function () {
+    var k, j, m, sx, sy, sz, ms, cx, cy, cz, a0, a1, a2, ux, uy, uz;
+    for (k = -1; k < NP; k++) {
+      sx = 0; sy = 0; sz = 0; ms = 0;
+      for (j = 0; j < NP; j++) {
+        if (j === k) continue;
+        m = MASS[j];
+        sx += m * REST[j * 3]; sy += m * REST[j * 3 + 1]; sz += m * REST[j * 3 + 2]; ms += m;
+      }
+      cx = sx / ms; cy = sy / ms; cz = sz / ms;
+      a0 = 0; a1 = 0; a2 = 0;
+      for (j = 0; j < NP; j++) {
+        if (j === k) continue;
+        m = MASS[j];
+        ux = REST[j * 3] - cx; uy = REST[j * 3 + 1] - cy; uz = REST[j * 3 + 2] - cz;
+        a0 += m * ux * ux; a1 += m * uy * uy; a2 += m * uz * uz;
+      }
+      FIT_C.push([cx, cy, cz]); FIT_A.push([a0, a1, a2]);
+    }
+  })();
+
+  // ------------------------------------------------------------------ world + tuning
+  var world = {
+    bears: [], time: 0, gravity: 26, wobble: 0.5, bounces: 0, grabbed: null, nextId: 1,
+    bx: 5.4, bz0: -2.6, bz1: 2.8, by: 13, seed: (Date.now() & 0x7fffffff) | 1, flavorCursor: 0, maxBears: 13
+  };
+  var K_FIRM = 700, K_SOFT = 340;        // shape-matching stiffness (omega^2)
+  var BETA_FIRM = 0.55, BETA_SOFT = 0.34; // rigid share of the shape-matching goal
+  var D_FIRM = 8, D_SOFT = 2.5;          // deformation damping (1/s)
+  var LK_FIRM = 2.0, LK_SOFT = 1.0;     // strand stiffness multiplier
+  var MU_TABLE = 0.75, MU_GRAB = 2.2, MU_BEAR = 0.4, RESTITUTION = 0.2;
+  var VMAX = 38, GRAB_SPEED = 26, MAX_STRETCH = 4.2, UPRIGHT = 220, UPRIGHT_HELD = 120, ROLL = 6, VISC = 1 / 128, LAUNCH = 12, UPRIGHT_DAMP = 30, CROWD = 0.78;
+
+  function rnd() {
+    var s = world.seed | 0;
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+    world.seed = s;
+    return (s >>> 0) / 4294967296;
+  }
+
+  // ------------------------------------------------------------------ bears
+  function makeBear(flavor) {
+    return {
+      id: world.nextId++, flavor: flavor,
+      x: new Float64Array(NP * 3), p: new Float64Array(NP * 3), v: new Float64Array(NP * 3), vp: new Float64Array(NP * 3),
+      w: new Float64Array(NP).fill(1),
+      c: new Float64Array(3), M: new Float64Array(9), Mi: new Float64Array(9), q: new Float64Array([0, 0, 0, 1]),
+      contact: new Uint8Array(NP), tcount: 0, bcount: 0, crowd: 0, rest: 0, wake: 2.5 + rnd() * 4,
+      grabbed: -1, gt: new Float64Array(3), gv: new Float64Array(3),
+      scale: 1, dying: false, dead: false, age: 0,
+      air: 0, vcy: 0, lastBounce: -10, stretch: 1, brad: 0.9,
+      hopPhase: 0, hopT: 0, hopTimer: 1.2 + rnd() * 4, hopU: 3, hopA: 0, hopS: 0.5, hopW: 0
+    };
+  }
+
+  function spawn(flavor, x, y, z, quat, vel, spin) {
+    var b = makeBear(flavor);
+    var qx = quat ? quat[0] : 0, qy = quat ? quat[1] : 0, qz = quat ? quat[2] : 0, qw = quat ? quat[3] : 1;
+    b.q[0] = qx; b.q[1] = qy; b.q[2] = qz; b.q[3] = qw;
+    var r00 = 1 - 2 * (qy * qy + qz * qz), r01 = 2 * (qx * qy - qz * qw), r02 = 2 * (qx * qz + qy * qw);
+    var r10 = 2 * (qx * qy + qz * qw), r11 = 1 - 2 * (qx * qx + qz * qz), r12 = 2 * (qy * qz - qx * qw);
+    var r20 = 2 * (qx * qz - qy * qw), r21 = 2 * (qy * qz + qx * qw), r22 = 1 - 2 * (qx * qx + qy * qy);
+    var M = b.M, Mi = b.Mi;
+    M[0] = r00; M[1] = r01; M[2] = r02; M[3] = r10; M[4] = r11; M[5] = r12; M[6] = r20; M[7] = r21; M[8] = r22;
+    Mi[0] = r00; Mi[1] = r10; Mi[2] = r20; Mi[3] = r01; Mi[4] = r11; Mi[5] = r21; Mi[6] = r02; Mi[7] = r12; Mi[8] = r22;
+    var sx = spin ? spin[0] : 0, sy = spin ? spin[1] : 0, sz = spin ? spin[2] : 0;
+    var vx = vel ? vel[0] : 0, vy = vel ? vel[1] : 0, vz = vel ? vel[2] : 0;
+    for (i = 0; i < NP; i++) {
+      o = i * 3;
+      var rx = r00 * REST[o] + r01 * REST[o + 1] + r02 * REST[o + 2];
+      var ry = r10 * REST[o] + r11 * REST[o + 1] + r12 * REST[o + 2];
+      var rz = r20 * REST[o] + r21 * REST[o + 1] + r22 * REST[o + 2];
+      b.x[o] = x + rx; b.x[o + 1] = y + ry; b.x[o + 2] = z + rz;
+      b.v[o] = vx + sy * rz - sz * ry; b.v[o + 1] = vy + sz * rx - sx * rz; b.v[o + 2] = vz + sx * ry - sy * rx;
+    }
+    b.c[0] = x; b.c[1] = y; b.c[2] = z;
+    world.bears.push(b);
+    return b;
+  }
+
+  // ------------------------------------------------------------------ rotation extraction
+  // Robust polar decomposition (Muller et al. 2016), warm-started from the previous quaternion.
+  function extractRot(q, a00, a01, a02, a10, a11, a12, a20, a21, a22) {
+    for (var it = 0; it < 3; it++) {
+      var x = q[0], y = q[1], z = q[2], w = q[3];
+      var r00 = 1 - 2 * (y * y + z * z), r01 = 2 * (x * y - z * w), r02 = 2 * (x * z + y * w);
+      var r10 = 2 * (x * y + z * w), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - x * w);
+      var r20 = 2 * (x * z - y * w), r21 = 2 * (y * z + x * w), r22 = 1 - 2 * (x * x + y * y);
+      var ox = (r10 * a20 - r20 * a10) + (r11 * a21 - r21 * a11) + (r12 * a22 - r22 * a12);
+      var oy = (r20 * a00 - r00 * a20) + (r21 * a01 - r01 * a21) + (r22 * a02 - r02 * a22);
+      var oz = (r00 * a10 - r10 * a00) + (r01 * a11 - r11 * a01) + (r02 * a12 - r12 * a02);
+      var d = Math.abs(r00 * a00 + r10 * a10 + r20 * a20 + r01 * a01 + r11 * a11 + r21 * a21 + r02 * a02 + r12 * a12 + r22 * a22) + 1e-9;
+      ox /= d; oy /= d; oz /= d;
+      var ang = Math.sqrt(ox * ox + oy * oy + oz * oz);
+      if (ang < 1e-9) break;
+      var s = Math.sin(ang * 0.5) / ang, c = Math.cos(ang * 0.5);
+      var dx = ox * s, dy = oy * s, dz = oz * s, dw = c;
+      var nx = dw * x + dx * w + dy * z - dz * y;
+      var ny = dw * y - dx * z + dy * w + dz * x;
+      var nz = dw * z + dx * y - dy * x + dz * w;
+      var nw = dw * w - dx * x - dy * y - dz * z;
+      var n = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw);
+      q[0] = nx * n; q[1] = ny * n; q[2] = nz * n; q[3] = nw * n;
+    }
+  }
+
+  // ------------------------------------------------------------------ volume-preserving shape matching
+  function shapeMatch(b, alpha, beta) {
+    var x = b.x, w = b.w, q = b.q, M = b.M, i, o, m;
+    var sx = 0, sy = 0, sz = 0, ms = 0;
+    for (i = 0; i < NP; i++) {
+      m = MASS[i] * w[i];
+      if (m === 0) continue;
+      o = i * 3;
+      sx += m * x[o]; sy += m * x[o + 1]; sz += m * x[o + 2]; ms += m;
+    }
+    if (ms === 0) return;
+    var cx = sx / ms, cy = sy / ms, cz = sz / ms;
+    b.c[0] = cx; b.c[1] = cy; b.c[2] = cz;
+    var a00 = 0, a01 = 0, a02 = 0, a10 = 0, a11 = 0, a12 = 0, a20 = 0, a21 = 0, a22 = 0;
+    for (i = 0; i < NP; i++) {
+      m = MASS[i] * w[i];
+      if (m === 0) continue;
+      o = i * 3;
+      var px = x[o] - cx, py = x[o + 1] - cy, pz = x[o + 2] - cz;
+      var qx = REST[o], qy = REST[o + 1], qz = REST[o + 2];
+      a00 += m * px * qx; a01 += m * px * qy; a02 += m * px * qz;
+      a10 += m * py * qx; a11 += m * py * qy; a12 += m * py * qz;
+      a20 += m * pz * qx; a21 += m * pz * qy; a22 += m * pz * qz;
+    }
+    extractRot(q, a00, a01, a02, a10, a11, a12, a20, a21, a22);
+    var X = q[0], Y = q[1], Z = q[2], W = q[3];
+    var r00 = 1 - 2 * (Y * Y + Z * Z), r01 = 2 * (X * Y - Z * W), r02 = 2 * (X * Z + Y * W);
+    var r10 = 2 * (X * Y + Z * W), r11 = 1 - 2 * (X * X + Z * Z), r12 = 2 * (Y * Z - X * W);
+    var r20 = 2 * (X * Z - Y * W), r21 = 2 * (Y * Z + X * W), r22 = 1 - 2 * (X * X + Y * Y);
+      // Linear deformation mode: the stretch of the bear along its own three axes, measured from the
+    // free points in the rotated frame and normalised so the volume is preserved (sx*sy*sz = 1).
+    // The depth axis is regularised because the rest shape is almost flat (only the snout has depth).
+    var gk = b.grabbed + 1, fc = FIT_C[gk], fa = FIT_A[gk];
+    var e0 = 0, e1 = 0, e2 = 0, dx, dy, dz;
+    for (i = 0; i < NP; i++) {
+      m = MASS[i] * w[i];
+      if (m === 0) continue;
+      o = i * 3;
+      dx = x[o] - cx; dy = x[o + 1] - cy; dz = x[o + 2] - cz;
+      var lx = r00 * dx + r10 * dy + r20 * dz, ly = r01 * dx + r11 * dy + r21 * dz, lz = r02 * dx + r12 * dy + r22 * dz;
+      e0 += m * lx * lx; e1 += m * ly * ly; e2 += m * lz * lz;
+    }
+    var mx = Math.sqrt(e0 / fa[0]), my = Math.sqrt(e1 / fa[1]), mz = Math.sqrt((e2 + ZREG) / (fa[2] + ZREG));
+    // The rigid share (beta) pulls the height and depth back to the rest shape, the rest lets the
+    // jelly stay deformed. The width always takes up the volume of the *current* height, so a
+    // squashed bear has to bulge sideways and a stretched one gets thinner.
+    var sy = beta + (1 - beta) * my, sz = beta + (1 - beta) * mz;
+    if (sy < 0.5) sy = 0.5; else if (sy > 1.7) sy = 1.7;
+    if (sz < 0.75) sz = 0.75; else if (sz > 1.3) sz = 1.3;
+    // width: mostly the current height, a little of the goal height, so a resting bear stays slim
+    // while a pressed one pancakes
+    var syv = 0.6 * my + 0.4 * sy;
+    if (syv < 0.45) syv = 0.45; else if (syv > 2) syv = 2;
+    var sx = 1 / (syv * sz);
+    if (sx < 0.45) sx = 0.45; else if (sx > 2.1) sx = 2.1;
+    // jelly stiffens when it is crushed or pulled far: scale the pull toward the goals
+    var lo = mx < my ? (mx < mz ? mx : mz) : (my < mz ? my : mz);
+    var hi = mx > my ? (mx > mz ? mx : mz) : (my > mz ? my : mz);
+    var kk = 1;
+    if (lo < 0.62) kk += STIFF * (0.62 - lo);
+    if (hi > 1.5) kk += STIFF * 0.5 * (hi - 1.5);
+    alpha *= kk;
+    if (alpha > 0.5) alpha = 0.5;
+    M[0] = r00 * sx; M[1] = r01 * sy; M[2] = r02 * sz;
+    M[3] = r10 * sx; M[4] = r11 * sy; M[5] = r12 * sz;
+    M[6] = r20 * sx; M[7] = r21 * sy; M[8] = r22 * sz;
+    invert3(M, b.Mi);
+    // Pull every free point toward its goal. The goal field is not a central force, so first
+    // remove its net torque (a least-squares rigid rotation): internal forces must not spin the bear.
+    var Lx = 0, Ly = 0, Lz = 0, ixx = 0.004, iyy = 0.004, izz = 0.004, ixy = 0, ixz = 0, iyz = 0;
+    var rx, ry, rz, qx, qy, qz, gx, gy, gz;
+    for (i = 0; i < NP; i++) {
+      if (w[i] === 0) continue;
+      o = i * 3; m = MASS[i];
+      rx = x[o] - cx; ry = x[o + 1] - cy; rz = x[o + 2] - cz;
+      qx = REST[o] - fc[0]; qy = REST[o + 1] - fc[1]; qz = REST[o + 2] - fc[2];
+      gx = M[0] * qx + M[1] * qy + M[2] * qz - rx;
+      gy = M[3] * qx + M[4] * qy + M[5] * qz - ry;
+      gz = M[6] * qx + M[7] * qy + M[8] * qz - rz;
+      Lx += m * (ry * gz - rz * gy); Ly += m * (rz * gx - rx * gz); Lz += m * (rx * gy - ry * gx);
+      ixx += m * (ry * ry + rz * rz); iyy += m * (rx * rx + rz * rz); izz += m * (rx * rx + ry * ry);
+      ixy -= m * rx * ry; ixz -= m * rx * rz; iyz -= m * ry * rz;
+    }
+    var dt = ixx * (iyy * izz - iyz * iyz) - ixy * (ixy * izz - iyz * ixz) + ixz * (ixy * iyz - iyy * ixz);
+    var wx = (Lx * (iyy * izz - iyz * iyz) - ixy * (Ly * izz - iyz * Lz) + ixz * (Ly * iyz - iyy * Lz)) / dt;
+    var wy = (ixx * (Ly * izz - iyz * Lz) - Lx * (ixy * izz - iyz * ixz) + ixz * (ixy * Lz - Ly * ixz)) / dt;
+    var wz = (ixx * (iyy * Lz - Ly * iyz) - ixy * (ixy * Lz - Ly * ixz) + Lx * (ixy * iyz - iyy * ixz)) / dt;
+    for (i = 0; i < NP; i++) {
+      if (w[i] === 0) continue;
+      o = i * 3;
+      rx = x[o] - cx; ry = x[o + 1] - cy; rz = x[o + 2] - cz;
+      qx = REST[o] - fc[0]; qy = REST[o + 1] - fc[1]; qz = REST[o + 2] - fc[2];
+      x[o] += alpha * (M[0] * qx + M[1] * qy + M[2] * qz - rx - (wy * rz - wz * ry));
+      x[o + 1] += alpha * (M[3] * qx + M[4] * qy + M[5] * qz - ry - (wz * rx - wx * rz));
+      x[o + 2] += alpha * (M[6] * qx + M[7] * qy + M[8] * qz - rz - (wx * ry - wy * rx));
+    }
+  }
+  // ------------------------------------------------------------------ weeble torque
+  // A gummy bear has a wide, heavy base: when it is on its feet and leaning, a soft torque
+  // rocks it back upright (sin(2*theta), so a bear lying flat stays down).
+  function upright(b, h) {
+    if (b.dying || world.noUpright) return;
+    var M = b.M, c = b.c, v = b.v, x = b.x, i, o;
+    var ux = M[1], uy = M[4], uz = M[7];
+    var ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+    if (ul < 1e-6) return;
+    ux /= ul; uy /= ul; uz /= ul;
+    // rocking axis: horizontal and perpendicular to the lean - the only spin that changes the tilt
+    var hl = Math.sqrt(ux * ux + uz * uz);
+    if (hl < 1e-6) return;
+    // A bear lying in a pile stays down for a few seconds and then rolls onto its feet, so a pour
+    // lands as a heap that slowly comes alive. A bear you hold always tries to stand.
+    if (b.crowd && b.grabbed < 0) {
+      b.rest = hl > 0.3 ? b.rest + h : 0;
+      if (b.rest < b.wake) return;
+    } else b.rest = 0;
+    // Only while it stands on the table and is not leaning on another bear: a thrown bear that
+    // comes to rest alone rolls back onto its feet, a bear in a pile stays where it landed.
+    if (b.tcount === 0 || b.bcount > 0) return;
+    var hx = -uz / hl, hz = ux / hl;
+    // rigid spin about that axis, so the righting torque can be damped and never flings the bear
+    var num = 0, den = 0;
+    for (i = 0; i < NP; i++) {
+      if (b.w[i] === 0) continue;
+      o = i * 3;
+      var rx = x[o] - c[0], ry = x[o + 1] - c[1], rz = x[o + 2] - c[2];
+      num += MASS[i] * ((ry * v[o + 2] - rz * v[o + 1]) * hx + (rx * v[o + 1] - ry * v[o]) * hz);
+      var ra = rx * hx + rz * hz;
+      den += MASS[i] * (rx * rx + ry * ry + rz * rz - ra * ra);
+    }
+    // a held bear still tries to stay on its feet, just less stubbornly
+    var k = (b.grabbed >= 0 ? UPRIGHT_HELD : UPRIGHT) * h * hl - Math.min(UPRIGHT_DAMP * h, 0.5) * num / (den + 1e-6);
+    var ax = hx * k, az = hz * k;
+    for (i = 0; i < NP; i++) {
+      if (b.w[i] === 0) continue;
+      o = i * 3;
+      var ry = x[o + 1] - c[1], rx = x[o] - c[0], rz = x[o + 2] - c[2];
+      v[o] -= az * ry; v[o + 1] += az * rx - ax * rz; v[o + 2] += ax * ry;
+    }
+  }
+
+  // ------------------------------------------------------------------ integrate
+  function integrate(b, h, g, drag, follow) {
+    var x = b.x, v = b.v, p = b.p, vp = b.vp, w = b.w, i, o, m, vy = 0, ms = 0;
+    for (i = 0; i < NP; i++) {
+      o = i * 3;
+      p[o] = x[o]; p[o + 1] = x[o + 1]; p[o + 2] = x[o + 2];
+      if (w[i] > 0) {
+        v[o + 1] -= g;
+        v[o] *= drag; v[o + 1] *= drag; v[o + 2] *= drag;
+        vp[o] = v[o]; vp[o + 1] = v[o + 1]; vp[o + 2] = v[o + 2];
+        x[o] += v[o] * h; x[o + 1] += v[o + 1] * h; x[o + 2] += v[o + 2] * h;
+        m = MASS[i]; vy += m * v[o + 1]; ms += m;
+      } else {
+        // kinematic point: chase the grab target with a speed limit
+        var tx = b.gt[0] - x[o], ty = b.gt[1] - x[o + 1], tz = b.gt[2] - x[o + 2];
+        var dist = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        if (dist > 1e-9) {
+          var s = dist * follow; if (s > GRAB_SPEED * h) s = GRAB_SPEED * h;
+          s /= dist;
+          x[o] += tx * s; x[o + 1] += ty * s; x[o + 2] += tz * s;
+        }
+        // keep every strand attached to this point within its elastic limit
+        for (var l = 0; l < NL; l++) {
+          if (LINKS[l][0] !== i && LINKS[l][1] !== i) continue;
+          var j = LINKS[l][0] === i ? LINKS[l][1] : LINKS[l][0], oj = j * 3;
+          var ex = x[o] - x[oj], ey = x[o + 1] - x[oj + 1], ez = x[o + 2] - x[oj + 2];
+          var ed = Math.sqrt(ex * ex + ey * ey + ez * ez), lim = MAX_STRETCH * LINK_REST[l];
+          if (ed > lim) { var f = lim / ed; x[o] = x[oj] + ex * f; x[o + 1] = x[oj + 1] + ey * f; x[o + 2] = x[oj + 2] + ez * f; }
+        }
+        if (x[o + 1] < 0.05) x[o + 1] = 0.05;
+        var kx = (x[o] - p[o]) / h, ky = (x[o + 1] - p[o + 1]) / h, kz = (x[o + 2] - p[o + 2]) / h;
+        b.gv[0] += (kx - b.gv[0]) * 0.03; b.gv[1] += (ky - b.gv[1]) * 0.03; b.gv[2] += (kz - b.gv[2]) * 0.03;
+        vp[o] = kx; vp[o + 1] = ky; vp[o + 2] = kz;
+      }
+    }
+    b.vcy = ms > 0 ? vy / ms : 0;
+  }
+
+  // ------------------------------------------------------------------ strands + braces (XPBD, one pass)
+  function solveSprings(b, h, lk) {
+    var x = b.x, w = b.w, i, ih2 = 1 / (h * h);
+    for (i = 0; i < NL + NB; i++) {
+      var link = i < NL;
+      var L = link ? LINKS[i] : BRACES[i - NL];
+      var ia = L[0], ib = L[1], a = ia * 3, c = ib * 3;
+      var wa = w[ia] * INV_M[ia], wb = w[ib] * INV_M[ib], ws = wa + wb;
+      if (ws === 0) continue;
+      var dx = x[c] - x[a], dy = x[c + 1] - x[a + 1], dz = x[c + 2] - x[a + 2];
+      var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < 1e-9) continue;
+      var rest = link ? LINK_REST[i] : BRACE_REST[i - NL];
+      var C = d - rest;
+      // softer in compression (jelly folds), stiffer again when crushed; never a hard stop
+      var kk = L[2] * lk * (C < 0 ? (C < -0.45 * rest ? 1.5 : 0.3) : 1);
+      var dl = -C / (ws + ih2 / kk);
+      var s = dl / d;
+      x[a] -= dx * s * wa; x[a + 1] -= dy * s * wa; x[a + 2] -= dz * s * wa;
+      x[c] += dx * s * wb; x[c + 1] += dy * s * wb; x[c + 2] += dz * s * wb;
+    }
+  }
+
+  // ------------------------------------------------------------------ table (ellipsoid support function + Coulomb friction)
+  function collideTable(b) {
+    var x = b.x, p = b.p, M = b.M, w = b.w, sc = b.scale, i, o;
+    var m0 = M[3], m1 = M[4], m2 = M[5];
+    // a held bear grips the table: pulling stretches it instead of just sliding it
+    var mu = b.grabbed >= 0 ? MU_GRAB : MU_TABLE;
+    for (i = 0; i < NP; i++) {
+      if (w[i] === 0) continue;
+      o = i * 3;
+      var e0 = SHAPE[o] * sc, e1 = SHAPE[o + 1] * sc, e2 = SHAPE[o + 2] * sc;
+      var ext = Math.sqrt(e0 * m0 * e0 * m0 + e1 * m1 * e1 * m1 + e2 * m2 * e2 * m2);
+      var pen = ext - x[o + 1];
+      if (pen > 0) {
+        x[o + 1] = ext;
+        var tx = x[o] - p[o], tz = x[o + 2] - p[o + 2];
+        var tl = Math.sqrt(tx * tx + tz * tz);
+        if (tl > 1e-9) {
+          var fr = mu * pen; if (fr > tl) fr = tl;
+          var f = 1 - fr / tl;
+          x[o] = p[o] + tx * f; x[o + 2] = p[o + 2] + tz * f;
+        }
+        b.contact[i] = 1; b.tcount++;
+      }
+    }
+  }
+
+  function bounds(b) {
+    var x = b.x, w = b.w, i, o;
+    for (i = 0; i < NP; i++) {
+      if (w[i] === 0) continue;
+      o = i * 3;
+      if (x[o] > world.bx) x[o] = world.bx; else if (x[o] < -world.bx) x[o] = -world.bx;
+      if (x[o + 2] > world.bz1) x[o + 2] = world.bz1; else if (x[o + 2] < world.bz0) x[o + 2] = world.bz0;
+      if (x[o + 1] > world.by) x[o + 1] = world.by;
+    }
+  }
+
+  // ------------------------------------------------------------------ bear vs bear
+  // radius of the (affinely deformed) rest ellipsoid of point i along direction n
+  function radiusAlong(b, i, nx, ny, nz) {
+    var Mi = b.Mi, o = i * 3, sc = b.scale;
+    var ux = (Mi[0] * nx + Mi[1] * ny + Mi[2] * nz) / (SHAPE[o] * sc);
+    var uy = (Mi[3] * nx + Mi[4] * ny + Mi[5] * nz) / (SHAPE[o + 1] * sc);
+    var uz = (Mi[6] * nx + Mi[7] * ny + Mi[8] * nz) / (SHAPE[o + 2] * sc);
+    return 1 / Math.sqrt(ux * ux + uy * uy + uz * uz);
+  }
+
+  function collideBears() {
+    var bears = world.bears, nb = bears.length, a, c, i, j;
+    for (a = 0; a < nb; a++) {
+      var A = bears[a];
+      if (A.dead) continue;
+      var ax0 = A.x, ap = A.p, aw = A.w;
+      for (c = a + 1; c < nb; c++) {
+        var B = bears[c];
+        if (B.dead) continue;
+        var ex = B.c[0] - A.c[0], ey = B.c[1] - A.c[1], ez = B.c[2] - A.c[2];
+        var rr = A.brad + B.brad, dc2 = ex * ex + ey * ey + ez * ez;
+        if (dc2 > rr * rr) continue;
+        // close enough to be part of the same pile
+        if (dc2 < CROWD * CROWD) { A.crowd = 1; B.crowd = 1; }
+        var bx0 = B.x, bp = B.p, bw = B.w;
+        for (i = 0; i < NP; i++) {
+          var oa = i * 3, ra = RMAX[i] * A.scale;
+          for (j = 0; j < NP; j++) {
+            var ob = j * 3;
+            var dx = bx0[ob] - ax0[oa], dy = bx0[ob + 1] - ax0[oa + 1], dz = bx0[ob + 2] - ax0[oa + 2];
+            var rs = ra + RMAX[j] * B.scale;
+            var d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 >= rs * rs || d2 < 1e-12) continue;
+            var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d;
+            var pen = radiusAlong(A, i, nx, ny, nz) + radiusAlong(B, j, nx, ny, nz) - d;
+            if (pen <= 0) continue;
+            var wa = aw[i] * INV_M[i], wb = bw[j] * INV_M[j], ws = wa + wb;
+            if (ws === 0) continue;
+            var s = pen / (ws * d);
+            ax0[oa] -= nx * s * wa; ax0[oa + 1] -= ny * s * wa; ax0[oa + 2] -= nz * s * wa;
+            bx0[ob] += nx * s * wb; bx0[ob + 1] += ny * s * wb; bx0[ob + 2] += nz * s * wb;
+            var rvx = (bx0[ob] - bp[ob]) - (ax0[oa] - ap[oa]);
+            var rvy = (bx0[ob + 1] - bp[ob + 1]) - (ax0[oa + 1] - ap[oa + 1]);
+            var rvz = (bx0[ob + 2] - bp[ob + 2]) - (ax0[oa + 2] - ap[oa + 2]);
+            var rn = rvx * nx + rvy * ny + rvz * nz;
+            var tx = rvx - rn * nx, ty = rvy - rn * ny, tz = rvz - rn * nz;
+            var tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+            if (tl > 1e-9) {
+              var fr = MU_BEAR * pen; if (fr > tl) fr = tl;
+              var f = fr / (tl * ws);
+              ax0[oa] += tx * f * wa; ax0[oa + 1] += ty * f * wa; ax0[oa + 2] += tz * f * wa;
+              bx0[ob] -= tx * f * wb; bx0[ob + 1] -= ty * f * wb; bx0[ob + 2] -= tz * f * wb;
+            }
+            A.contact[i] = 1; B.contact[j] = 1; A.bcount++; B.bcount++;
+          }
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ velocities, damping, bookkeeping
+  function finish(b, h, damp) {
+    var x = b.x, p = b.p, v = b.v, vp = b.vp, w = b.w, c = b.c, i, o, m, ih = 1 / h, any = 0;
+    for (i = 0; i < NP; i++) {
+      o = i * 3;
+      v[o] = (x[o] - p[o]) * ih; v[o + 1] = (x[o + 1] - p[o + 1]) * ih; v[o + 2] = (x[o + 2] - p[o + 2]) * ih;
+      if (b.contact[i]) {
+        any = 1;
+        // bounce only on a real landing, never while the jelly is being squashed against the table
+        if (b.air > 0.02 && vp[o + 1] < -1.2) { var rb = -RESTITUTION * vp[o + 1]; if (v[o + 1] < rb) v[o + 1] = rb; }
+      }
+    }
+    // damp only the non-rigid part of the motion, so flight and tumbling are untouched
+    var mvx = 0, mvy = 0, mvz = 0, ms = 0;
+    for (i = 0; i < NP; i++) {
+      m = MASS[i] * w[i];
+      if (m === 0) continue;
+      o = i * 3;
+      mvx += m * v[o]; mvy += m * v[o + 1]; mvz += m * v[o + 2]; ms += m;
+    }
+    if (ms > 0) {
+      var vcx = mvx / ms, vcy = mvy / ms, vcz = mvz / ms;
+      var Lx = 0, Ly = 0, Lz = 0, ixx = 0.004, iyy = 0.004, izz = 0.004, ixy = 0, ixz = 0, iyz = 0;
+      var rx, ry, rz, ux, uy, uz;
+      for (i = 0; i < NP; i++) {
+        m = MASS[i] * w[i];
+        if (m === 0) continue;
+        o = i * 3;
+        rx = x[o] - c[0]; ry = x[o + 1] - c[1]; rz = x[o + 2] - c[2];
+        ux = v[o] - vcx; uy = v[o + 1] - vcy; uz = v[o + 2] - vcz;
+        Lx += m * (ry * uz - rz * uy); Ly += m * (rz * ux - rx * uz); Lz += m * (rx * uy - ry * ux);
+        ixx += m * (ry * ry + rz * rz); iyy += m * (rx * rx + rz * rz); izz += m * (rx * rx + ry * ry);
+        ixy -= m * rx * ry; ixz -= m * rx * rz; iyz -= m * ry * rz;
+      }
+      var det = ixx * (iyy * izz - iyz * iyz) - ixy * (ixy * izz - iyz * ixz) + ixz * (ixy * iyz - iyy * ixz);
+      var wx = (Lx * (iyy * izz - iyz * iyz) - ixy * (Ly * izz - iyz * Lz) + ixz * (Ly * iyz - iyy * Lz)) / det;
+      var wy = (ixx * (Ly * izz - iyz * Lz) - Lx * (ixy * izz - iyz * ixz) + ixz * (ixy * Lz - Ly * ixz)) / det;
+      var wz = (ixx * (iyy * Lz - Ly * iyz) - ixy * (ixy * Lz - Ly * ixz) + Lx * (ixy * iyz - iyy * ixz)) / det;
+      // rolling resistance: a squashed contact patch kills rigid spin (no endless rocking)
+      var rc = b.tcount > 0 ? Math.min(ROLL * h, 0.5) : 0;
+      if (rc > 0) {
+        for (i = 0; i < NP; i++) {
+          m = MASS[i] * w[i];
+          if (m === 0) continue;
+          o = i * 3;
+          rx = x[o] - c[0]; ry = x[o + 1] - c[1]; rz = x[o + 2] - c[2];
+          v[o] -= rc * (wy * rz - wz * ry); v[o + 1] -= rc * (wz * rx - wx * rz); v[o + 2] -= rc * (wx * ry - wy * rx);
+        }
+      }
+      var br = 0;
+      for (i = 0; i < NP; i++) {
+        m = MASS[i] * w[i];
+        if (m === 0) continue;
+        o = i * 3;
+        rx = x[o] - c[0]; ry = x[o + 1] - c[1]; rz = x[o + 2] - c[2];
+        // the faster a part is deformed, the more viscous the jelly (soft landings, lively wobble)
+        var ex = v[o] - vcx - (wy * rz - wz * ry), ey = v[o + 1] - vcy - (wz * rx - wx * rz), ez = v[o + 2] - vcz - (wx * ry - wy * rx);
+        var dm = damp * (1 + (ex * ex + ey * ey + ez * ez) * VISC);
+        if (dm > 0.5) dm = 0.5;
+        v[o] -= dm * ex; v[o + 1] -= dm * ey; v[o + 2] -= dm * ez;
+        var d2 = rx * rx + ry * ry + rz * rz, e = Math.sqrt(d2) + RMAX[i] * b.scale;
+        if (e > br) br = e;
+      }
+      b.brad = br + 0.05;
+    }
+    for (i = 0; i < NP; i++) {
+      o = i * 3;
+      var s2 = v[o] * v[o] + v[o + 1] * v[o + 1] + v[o + 2] * v[o + 2];
+      if (s2 > VMAX * VMAX) { var k = VMAX / Math.sqrt(s2); v[o] *= k; v[o + 1] *= k; v[o + 2] *= k; }
+    }
+    if (any) {
+      if (b.air > 0.12 && b.vcy < -1.2 && world.time - b.lastBounce > 0.16) { world.bounces++; b.lastBounce = world.time; }
+      b.air = 0;
+    } else b.air += h;
+  }
+
+  // ------------------------------------------------------------------ idle hops
+  function hopUpdate(b, h) {
+    var v = b.v, x = b.x, c = b.c, i, o;
+    var M = b.M, upy = M[4] / (Math.sqrt(M[1] * M[1] + M[4] * M[4] + M[7] * M[7]) + 1e-9);
+    if (b.hopPhase === 0) {
+      if (b.grabbed >= 0) { if (b.hopTimer < 1.5) b.hopTimer = 1.5; return; }
+      if (upy < 0.8) { if (b.hopTimer < 1) b.hopTimer = 1; return; }
+      if (b.air > 0.05 || b.dying) return;
+      b.hopTimer -= h;
+      if (b.hopTimer <= 0) {
+        b.hopPhase = 1; b.hopT = 0;
+        b.hopU = 2.7 + rnd() * 1.7; b.hopA = rnd() * 6.2832; b.hopS = 0.2 + rnd() * 0.8; b.hopW = (rnd() - 0.5) * 5;
+      }
+      return;
+    }
+    // anticipation: press the top of the bear down so it squashes before it jumps
+    b.hopT += h;
+    var f = 44 * h;
+    v[I_HEAD * 3 + 1] -= f; v[I_BODY * 3 + 1] -= f * 0.8; v[I_BELLY * 3 + 1] -= f * 0.35;
+    if (b.hopT < 0.13) { if (upy < 0.6) { b.hopPhase = 0; b.hopTimer = 1.5; } return; }
+    var lo = 1e9, hi = -1e9;
+    for (i = 0; i < NP; i++) { var y = x[i * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
+    var inv = 1 / (hi - lo + 1e-6), ca = Math.cos(b.hopA) * b.hopS, sa = Math.sin(b.hopA) * b.hopS * 0.6;
+    for (i = 0; i < NP; i++) {
+      o = i * 3;
+      var t = (x[o + 1] - lo) * inv;
+      v[o + 1] += b.hopU * (0.72 + 0.56 * t);
+      v[o] += ca - b.hopW * (x[o + 2] - c[2]);
+      v[o + 2] += sa + b.hopW * (x[o] - c[0]);
+    }
+    b.hopPhase = 0; b.hopTimer = 2.2 + rnd() * 5;
+  }
+  // ------------------------------------------------------------------ step
+  function step(h) {
+    var bears = world.bears, nb = bears.length, wob = world.wobble, k, b;
+    world.time += h;
+    var K = K_FIRM + (K_SOFT - K_FIRM) * wob;
+    var beta = BETA_FIRM + (BETA_SOFT - BETA_FIRM) * wob;
+    var alpha = Math.min(K * h * h, 0.5);
+    var damp = Math.min((D_FIRM + (D_SOFT - D_FIRM) * wob) * h, 0.5);
+    var lk = LK_FIRM + (LK_SOFT - LK_FIRM) * wob;
+    var drag = 1 - 0.12 * h, g = world.gravity * h, follow = 1 - Math.exp(-60 * h);
+    for (k = 0; k < nb; k++) bears[k].contact.fill(0);
+    for (k = 0; k < nb; k++) {
+      b = bears[k];
+      if (b.dead) continue;
+      b.age += h;
+      if (b.dying) { b.scale -= h * 3; if (b.scale <= 0.03) { b.dead = true; continue; } }
+      hopUpdate(b, h);
+      upright(b, h);
+      b.tcount = 0; b.bcount = 0; b.crowd = 0;
+      integrate(b, h, g, drag, follow);
+      shapeMatch(b, alpha, beta);
+      solveSprings(b, h, lk);
+      collideTable(b);
+      bounds(b);
+    }
+    collideBears();
+    for (k = 0; k < nb; k++) if (!bears[k].dead) finish(bears[k], h, damp);
+    for (k = bears.length - 1; k >= 0; k--) if (bears[k].dead) bears.splice(k, 1);
+  }
+
+  // ------------------------------------------------------------------ grabbing
+  function grab(b, idx, tx, ty, tz) {
+    if (world.grabbed) release();
+    b.grabbed = idx; b.w[idx] = 0; b.hopPhase = 0;
+    b.gt[0] = tx; b.gt[1] = Math.max(ty, 0.06); b.gt[2] = tz;
+    b.gv[0] = 0; b.gv[1] = 0; b.gv[2] = 0;
+    world.grabbed = b;
+  }
+  function moveGrab(tx, ty, tz) {
+    var b = world.grabbed;
+    if (!b) return;
+    b.gt[0] = tx; b.gt[1] = Math.max(ty, 0.06); b.gt[2] = tz;
+  }
+  function release() {
+    var b = world.grabbed;
+    if (!b) return;
+    var i = b.grabbed, v = b.v, j;
+    var gx = b.gv[0], gy = b.gv[1], gz = b.gv[2];
+    var sp = Math.sqrt(gx * gx + gy * gy + gz * gz);
+    if (sp > 17) { var k = 17 / sp; gx *= k; gy *= k; gz *= k; }
+    // the whole bear leaves the hand carrying most of the hand's velocity
+    for (j = 0; j < NP * 3; j += 3) {
+      v[j] += (gx - v[j]) * 0.6; v[j + 1] += (gy - v[j + 1]) * 0.6; v[j + 2] += (gz - v[j + 2]) * 0.6;
+    }
+    // a bear that was squashed against the table springs back and hops
+    var M = b.M, comp = 1 - Math.sqrt(M[1] * M[1] + M[4] * M[4] + M[7] * M[7]);
+    if (b.tcount > 0 && comp > 0.06) {
+      var lift = LAUNCH * comp, lo = 1e9, hi = -1e9;
+      for (j = 0; j < NP; j++) { var y = b.x[j * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; }
+      var inv = 1 / (hi - lo + 1e-6);
+      for (j = 0; j < NP * 3; j += 3) v[j + 1] += lift * (0.7 + 0.6 * (b.x[j + 1] - lo) * inv);
+    }
+    b.w[i] = 1; b.grabbed = -1; b.hopTimer = 2 + rnd() * 4;
+    world.grabbed = null;
+  }
+
+  var pickResult = { bear: null, index: -1, t: 0 };
+  function pick(ox, oy, oz, dx, dy, dz, slack) {
+    var best = 1e9, bb = null, bi = -1, bears = world.bears, k, i, o;
+    for (k = 0; k < bears.length; k++) {
+      var b = bears[k];
+      if (b.dying || b.scale < 0.5) continue;
+      for (i = 0; i < NP; i++) {
+        if (DEF[i][8]) continue;
+        o = i * 3;
+        var r = RMAX[i] * b.scale * slack;
+        var lx = b.x[o] - ox, ly = b.x[o + 1] - oy, lz = b.x[o + 2] - oz;
+        var tca = lx * dx + ly * dy + lz * dz;
+        if (tca < 0) continue;
+        var d2 = lx * lx + ly * ly + lz * lz - tca * tca;
+        if (d2 > r * r) continue;
+        var t = tca - Math.sqrt(r * r - d2);
+        if (t < best) { best = t; bb = b; bi = i; }
+      }
+    }
+    pickResult.bear = bb; pickResult.index = bi; pickResult.t = best;
+    return bb ? pickResult : null;
+  }
+
+  // ------------------------------------------------------------------ pouring
+  function randomQuat() {
+    var u1 = rnd(), u2 = rnd() * 6.2832, u3 = rnd() * 6.2832, a = Math.sqrt(1 - u1), b = Math.sqrt(u1);
+    return [a * Math.sin(u2), a * Math.cos(u2), b * Math.sin(u3), b * Math.cos(u3)];
+  }
+  function enforceCap() {
+    var bears = world.bears, live = 0, k, oldest;
+    for (k = 0; k < bears.length; k++) if (!bears[k].dying) live++;
+    while (live > world.maxBears) {
+      oldest = null;
+      for (k = 0; k < bears.length; k++) {
+        var b = bears[k];
+        if (b.dying || b.grabbed >= 0) continue;
+        if (!oldest || b.age > oldest.age) oldest = b;
+      }
+      if (!oldest) break;
+      oldest.dying = true; live--;
+    }
+  }
+  function pour(n, flavor) {
+    for (var k = 0; k < n; k++) {
+      var fl = flavor == null ? (world.flavorCursor++ % 5) : ((flavor + k) % 5);
+      var b = spawn(fl, (rnd() - 0.5) * 1.2, 4.6 + k * 0.8 + rnd() * 0.5, (rnd() - 0.5) * 0.7, randomQuat(),
+        [(rnd() - 0.5) * 1.6, -1 - rnd() * 2, (rnd() - 0.5) * 1.6],
+        [(rnd() - 0.5) * 5, (rnd() - 0.5) * 5, (rnd() - 0.5) * 5]);
+      b.hopTimer = 2 + rnd() * 4;
+    }
+    enforceCap();
+  }
+
+  // ------------------------------------------------------------------ readouts
+  // largest strand stretch (measured in the bear's own frame) or the affine stretch of the body,
+  // whichever is bigger; 1 = at rest
+  function metrics() {
+    var best = 1, bears = world.bears, k, i, o;
+    for (k = 0; k < bears.length; k++) {
+      var b = bears[k];
+      if (b.dying) continue;
+      var Mi = b.Mi, x = b.x, c = b.c, M = b.M, s = 1;
+      for (i = 0; i < NL; i++) {
+        var a = LINKS[i][0] * 3, d = LINKS[i][1] * 3;
+        var ax = x[a] - c[0], ay = x[a + 1] - c[1], az = x[a + 2] - c[2];
+        var bx = x[d] - c[0], by = x[d + 1] - c[1], bz = x[d + 2] - c[2];
+        var ex = Mi[0] * ax + Mi[1] * ay + Mi[2] * az - Mi[0] * bx - Mi[1] * by - Mi[2] * bz;
+        var ey = Mi[3] * ax + Mi[4] * ay + Mi[5] * az - Mi[3] * bx - Mi[4] * by - Mi[5] * bz;
+        var ez = Mi[6] * ax + Mi[7] * ay + Mi[8] * az - Mi[6] * bx - Mi[7] * by - Mi[8] * bz;
+        var r = Math.sqrt(ex * ex + ey * ey + ez * ez) / LINK_REST[i];
+        if (r > s) s = r;
+      }
+      // sideways bulge of the affine frame, relative to how a bear stands at rest (it carries a
+      // little of its own weight), so a settled bear reads 100%
+      var f = Math.sqrt(M[0] * M[0] + M[3] * M[3] + M[6] * M[6]) / 1.108;
+      var fy = Math.sqrt(M[1] * M[1] + M[4] * M[4] + M[7] * M[7]);
+      var fz = Math.sqrt(M[2] * M[2] + M[5] * M[5] + M[8] * M[8]) / 1.001;
+      if (fy > f) f = fy;
+      if (fz > f) f = fz;
+      if (f > s) s = f;
+      b.stretch = s;
+      if (s > best) best = s;
+    }
+    return best;
+  }
+
+  function reset() {
+    world.bears.length = 0; world.grabbed = null; world.bounces = 0; world.time = 0;
+  }
+
+  return {
+    NP: NP, DEF: DEF, LINKS: LINKS, LINK_REST: LINK_REST, REST: REST, SHAPE: SHAPE, RMAX: RMAX, MASS: MASS,
+    IDX: { BODY: I_BODY, BELLY: I_BELLY, HEAD: I_HEAD, EARL: I_EARL, EARR: I_EARR, SNOUT: I_SNOUT, HANDL: I_HANDL, HANDR: I_HANDR, FOOTL: I_FOOTL, FOOTR: I_FOOTR, SOLEB: I_SOLEB, SOLEF: I_SOLEF },
+    RENDER_NP: 10,
+    world: world, rnd: rnd,
+    spawn: spawn, pour: pour, step: step, pick: pick, grab: grab, moveGrab: moveGrab, release: release,
+    metrics: metrics, enforceCap: enforceCap, reset: reset
+  };
+})();
+/*</physics>*/
+/*<mesher>*/
+const MESHER = (function () {
+  'use strict';
+  var NP = PHYS.NP, RNP = PHYS.RENDER_NP, LINKS = PHYS.LINKS, NL = LINKS.length;
+  var REST = PHYS.REST, SHAPE = PHYS.SHAPE;
+  var K = 0.05, KD = 0.028, SIG = 0.09, CELL = 0.024;
+  // molded eyes and nose: x, y, z, rx, ry, rz in rest coordinates
+  var DECOR = [
+    [0.094, 0.512, 0.186, 0.040, 0.040, 0.030],
+    [-0.094, 0.512, 0.186, 0.040, 0.040, 0.030],
+    [0.000, 0.416, 0.338, 0.046, 0.040, 0.034]
+  ];
+  function smin(a, b, k) {
+    var h = k - Math.abs(a - b);
+    if (h <= 0) return a < b ? a : b;
+    h /= k;
+    return (a < b ? a : b) - h * h * k * 0.25;
+  }
+  function ellipsoid(px, py, pz, cx, cy, cz, e0, e1, e2) {
+    var ux = (px - cx) / e0, uy = (py - cy) / e1, uz = (pz - cz) / e2;
+    var q = Math.sqrt(ux * ux + uy * uy + uz * uz);
+    if (q < 1e-9) return -Math.min(e0, e1, e2);
+    var gx = ux / e0, gy = uy / e1, gz = uz / e2;
+    return (q - 1) * q / Math.sqrt(gx * gx + gy * gy + gz * gz);
+  }
+  function strand(px, py, pz, l) {
+    var L = LINKS[l], a = L[0] * 3, b = L[1] * 3;
+    var ax = REST[a], ay = REST[a + 1], az = REST[a + 2];
+    var bx = REST[b] - ax, by = REST[b + 1] - ay, bz = REST[b + 2] - az;
+    var pax = px - ax, pay = py - ay, paz = pz - az;
+    var h = (pax * bx + pay * by + paz * bz) / (bx * bx + by * by + bz * bz);
+    h = h < 0 ? 0 : (h > 1 ? 1 : h);
+    var dx = pax - h * bx, dy = pay - h * by, dz = paz - h * bz;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (L[3] + (L[4] - L[3]) * h);
+  }
+  function pointEllipsoid(px, py, pz, i) {
+    var o = i * 3;
+    return ellipsoid(px, py, pz, REST[o], REST[o + 1], REST[o + 2], SHAPE[o], SHAPE[o + 1], SHAPE[o + 2]);
+  }
+  function field(px, py, pz) {
+    var d = 1e9, i, di, D;
+    for (i = 0; i < RNP; i++) d = smin(d, pointEllipsoid(px, py, pz, i), K);
+    for (i = 0; i < NL; i++) d = smin(d, strand(px, py, pz, i), K);
+    for (i = 0; i < DECOR.length; i++) {
+      D = DECOR[i];
+      d = smin(d, ellipsoid(px, py, pz, D[0], D[1], D[2], D[3], D[4], D[5]), KD);
+    }
+    return d;
+  }
+
+  function build() {
+    var cell = CELL, minx = 1e9, miny = 1e9, minz = 1e9, maxx = -1e9, maxy = -1e9, maxz = -1e9, i, o;
+    function grow(x, y, z, r) {
+      if (x - r < minx) minx = x - r; if (x + r > maxx) maxx = x + r;
+      if (y - r < miny) miny = y - r; if (y + r > maxy) maxy = y + r;
+      if (z - r < minz) minz = z - r; if (z + r > maxz) maxz = z + r;
+    }
+    for (i = 0; i < RNP; i++) { o = i * 3; grow(REST[o], REST[o + 1], REST[o + 2], Math.max(SHAPE[o], SHAPE[o + 1], SHAPE[o + 2])); }
+    for (i = 0; i < DECOR.length; i++) grow(DECOR[i][0], DECOR[i][1], DECOR[i][2], Math.max(DECOR[i][3], DECOR[i][4], DECOR[i][5]));
+    var m = cell * 2.5;
+    minx -= m; miny -= m; minz -= m; maxx += m; maxy += m; maxz += m;
+    var nx = Math.ceil((maxx - minx) / cell), ny = Math.ceil((maxy - miny) / cell), nz = Math.ceil((maxz - minz) / cell);
+    var sx = nx + 1, sy = ny + 1, sxy = sx * sy;
+    var F = new Float32Array(sx * sy * (nz + 1));
+    var p = 0, ix, iy, iz, c, e, t;
+    for (iz = 0; iz <= nz; iz++) for (iy = 0; iy <= ny; iy++) for (ix = 0; ix <= nx; ix++) F[p++] = field(minx + ix * cell, miny + iy * cell, minz + iz * cell);
+
+    // ---- surface nets: one vertex per cell that the surface crosses
+    var cellV = new Int32Array(nx * ny * nz).fill(-1);
+    var pos = [], f8 = new Float32Array(8), mask, fa, fb, cnt, vx, vy, vz, c2, a, b, cc, d, f0, f1, base;
+    for (iz = 0; iz < nz; iz++) for (iy = 0; iy < ny; iy++) for (ix = 0; ix < nx; ix++) {
+      mask = 0;
+      for (c = 0; c < 8; c++) {
+        fa = F[(ix + (c & 1)) + (iy + ((c >> 1) & 1)) * sx + (iz + ((c >> 2) & 1)) * sxy];
+        f8[c] = fa; if (fa < 0) mask |= 1 << c;
+      }
+      if (mask === 0 || mask === 255) continue;
+      vx = 0; vy = 0; vz = 0; cnt = 0;
+      for (c = 0; c < 8; c++) for (e = 0; e < 3; e++) {
+        if (c & (1 << e)) continue;
+        c2 = c | (1 << e); fa = f8[c]; fb = f8[c2];
+        if ((fa < 0) === (fb < 0)) continue;
+        t = fa / (fa - fb);
+        vx += (c & 1) + ((c2 & 1) - (c & 1)) * t;
+        vy += ((c >> 1) & 1) + (((c2 >> 1) & 1) - ((c >> 1) & 1)) * t;
+        vz += ((c >> 2) & 1) + (((c2 >> 2) & 1) - ((c >> 2) & 1)) * t;
+        cnt++;
+      }
+      cellV[ix + iy * nx + iz * nx * ny] = pos.length / 3;
+      pos.push(minx + (ix + vx / cnt) * cell, miny + (iy + vy / cnt) * cell, minz + (iz + vz / cnt) * cell);
+    }
+    var idx = [], nxy = nx * ny, flip = 0, keep = 0;
+    for (iz = 1; iz < nz; iz++) for (iy = 1; iy < ny; iy++) for (ix = 1; ix < nx; ix++) {
+      base = ix + iy * sx + iz * sxy;
+      f0 = F[base];
+      for (e = 0; e < 3; e++) {
+        f1 = F[base + (e === 0 ? 1 : (e === 1 ? sx : sxy))];
+        if ((f0 < 0) === (f1 < 0)) continue;
+        if (e === 0) { a = cellV[ix + (iy - 1) * nx + (iz - 1) * nxy]; b = cellV[ix + iy * nx + (iz - 1) * nxy]; cc = cellV[ix + iy * nx + iz * nxy]; d = cellV[ix + (iy - 1) * nx + iz * nxy]; }
+        else if (e === 1) { a = cellV[(ix - 1) + iy * nx + (iz - 1) * nxy]; b = cellV[ix + iy * nx + (iz - 1) * nxy]; cc = cellV[ix + iy * nx + iz * nxy]; d = cellV[(ix - 1) + iy * nx + iz * nxy]; }
+        else { a = cellV[(ix - 1) + (iy - 1) * nx + iz * nxy]; b = cellV[ix + (iy - 1) * nx + iz * nxy]; cc = cellV[ix + iy * nx + iz * nxy]; d = cellV[(ix - 1) + iy * nx + iz * nxy]; }
+        if (a < 0 || b < 0 || cc < 0 || d < 0) continue;
+        // the y axis loop runs the other way round, so flip it there
+        if ((f0 < 0) !== (e === 1)) idx.push(a, b, cc, a, cc, d); else idx.push(a, cc, b, a, d, cc);
+      }
+    }
+    var NV = pos.length / 3;
+
+    // ---- per vertex attributes
+    var P = new Float32Array(pos), N = new Float32Array(NV * 3), TH = new Float32Array(NV);
+    var W4 = new Float32Array(NV * 4), I4 = new Uint8Array(NV * 4), W = new Float32Array(NP);
+    var SI = new Int8Array(NV), SW = new Float32Array(NV), AX = new Float32Array(NV * 3), OF = new Float32Array(NV * 3);
+    var v, px, py, pz, h, gx, gy, gz, gl, sum, w, di, dE, best, bl, L, la, lb, ax, ay, az, bx, by, bz, hh, q, st;
+    for (v = 0; v < NV; v++) {
+      px = P[v * 3]; py = P[v * 3 + 1]; pz = P[v * 3 + 2];
+      h = cell * 0.5;
+      gx = field(px + h, py, pz) - field(px - h, py, pz);
+      gy = field(px, py + h, pz) - field(px, py - h, pz);
+      gz = field(px, py, pz + h) - field(px, py, pz - h);
+      gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+      gx /= gl; gy /= gl; gz /= gl;
+      N[v * 3] = gx; N[v * 3 + 1] = gy; N[v * 3 + 2] = gz;
+      // skinning weights: how close is this vertex to each mass point
+      sum = 0; dE = 1e9;
+      for (i = 0; i < NP; i++) {
+        di = i < RNP ? Math.abs(pointEllipsoid(px, py, pz, i)) : 0.35;
+        if (i < RNP && di < dE) dE = di;
+        w = Math.exp(-di / SIG); W[v * NP + i] = w; sum += w;
+      }
+      // keep the four strongest weights (renormalised): that is all the vertex shader needs
+      for (q = 0; q < 4; q++) {
+        var bi = 0, bw = -1;
+        for (i = 0; i < NP; i++) if (W[v * NP + i] > bw) { bw = W[v * NP + i]; bi = i; }
+        W4[v * 4 + q] = bw; I4[v * 4 + q] = bi; W[v * NP + bi] = -2;
+      }
+      var s4 = W4[v * 4] + W4[v * 4 + 1] + W4[v * 4 + 2] + W4[v * 4 + 3];
+      for (q = 0; q < 4; q++) W4[v * 4 + q] /= s4;
+      // which strand is this vertex on, and how far along it
+      best = 1e9; bl = -1;
+      for (i = 0; i < NL; i++) { di = strand(px, py, pz, i); if (di < best) { best = di; bl = i; } }
+      SI[v] = bl;
+      SW[v] = Math.max(0, Math.min(1, 0.5 + (dE - best) / 0.09));
+      if (bl >= 0) {
+        L = LINKS[bl]; la = L[0] * 3; lb = L[1] * 3;
+        ax = REST[la]; ay = REST[la + 1]; az = REST[la + 2];
+        bx = REST[lb] - ax; by = REST[lb + 1] - ay; bz = REST[lb + 2] - az;
+        hh = ((px - ax) * bx + (py - ay) * by + (pz - az) * bz) / (bx * bx + by * by + bz * bz);
+        hh = hh < 0 ? 0 : (hh > 1 ? 1 : hh);
+        AX[v * 3] = ax + hh * bx; AX[v * 3 + 1] = ay + hh * by; AX[v * 3 + 2] = az + hh * bz;
+        OF[v * 3] = px - AX[v * 3]; OF[v * 3 + 1] = py - AX[v * 3 + 1]; OF[v * 3 + 2] = pz - AX[v * 3 + 2];
+      }
+      // optical thickness: march inward until the surface is crossed again
+      st = 0.022; q = 1;
+      for (; q < 28; q++) if (field(px - gx * st * q, py - gy * st * q, pz - gz * st * q) > 0) break;
+      TH[v] = Math.min(st * q, 0.6);
+    }
+    return { NV: NV, P: P, N: N, W4: W4, I4: I4, TH: TH, SI: SI, SW: SW, AX: AX, OF: OF, index: new Uint32Array(idx), cell: cell };
+  }
+  return { build: build, field: field };
+})();
+/*</mesher>*/
+
+/*<app>*/
+import * as THREE from 'three';
+
+const NL = String.fromCharCode(10);
+const W = PHYS.world;
+const H = 1 / 480;
+const NP = PHYS.NP, NLINK = PHYS.LINKS.length;
+const REST = PHYS.REST, LINKS = PHYS.LINKS, LINK_REST = PHYS.LINK_REST;
+const $ = (id) => document.getElementById(id);
+const shader = (id) => $(id).textContent;
+
+// name, css colour, absorption per unit length (rgb), in-scatter colour, shadow tint
+const FLAVORS = [
+  { name: 'Cherry', css: '#d3202f', sigma: [0.45, 7.5, 6.6], cloud: [0.95, 0.05, 0.09], shade: [0.93, 0.36, 0.40] },
+  { name: 'Orange', css: '#f0851b', sigma: [0.55, 3.4, 8.5], cloud: [1.0, 0.42, 0.04], shade: [0.98, 0.58, 0.30] },
+  { name: 'Lemon', css: '#f4cf1e', sigma: [0.40, 0.95, 7.5], cloud: [1.0, 0.86, 0.10], shade: [0.98, 0.86, 0.36] },
+  { name: 'Apple', css: '#5cb83a', sigma: [2.9, 0.75, 6.2], cloud: [0.36, 0.86, 0.16], shade: [0.56, 0.84, 0.44] },
+  { name: 'Pineapple', css: '#efe6c4', sigma: [0.26, 0.42, 1.9], cloud: [1.0, 0.94, 0.62], shade: [0.96, 0.93, 0.78] }
+];
+
+const canvas = $('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+} catch (err) {
+  $('fail').style.display = 'block';
+  throw err;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0xffffff, 1);
+if ('transmissionResolutionScale' in renderer) renderer.transmissionResolutionScale = 0.75;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 140);
+
+// ---------------------------------------------------------------- environment + lights
+// a small white studio: soft boxes for the key, the back light and a warm fill
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(new THREE.BoxGeometry(44, 26, 44), new THREE.MeshBasicMaterial({ color: 0xeeece8, side: THREE.BackSide })));
+function softbox(w, h, x, y, z, k, hex) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
+  m.position.set(x, y, z);
+  m.lookAt(0, 0, 0);
+  envScene.add(m);
+}
+softbox(16, 10, -11, 13, 9, 10, 0xffffff);
+softbox(12, 7, 13, 7, -11, 6, 0xffffff);
+softbox(7, 16, 15, 5, 7, 2.4, 0xfff1e0);
+softbox(22, 5, 0, 3, 17, 1.6, 0xffffff);
+softbox(18, 6, -6, 9, -15, 3.2, 0xeaf2ff);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(envScene, 0.035).texture;
+pmrem.dispose();
+
+const KEY = new THREE.Vector3(-4.0, 10, 4.6).normalize();
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+keyLight.position.copy(KEY).multiplyScalar(14);
+scene.add(keyLight);
+const backLight = new THREE.DirectionalLight(0xffffff, 1.6);
+backLight.position.set(6, 5.5, -8);
+scene.add(backLight);
+
+// ---------------------------------------------------------------- coloured shadow pass
+// every bear is drawn flat along the key light into a small target, blurred, and multiplied
+// into the table: the shadow is tinted by the candy that casts it
+const shadowScene = new THREE.Scene();
+const SH = 512;
+const shadowRT = new THREE.WebGLRenderTarget(SH, SH, { depthBuffer: false });
+const shadowRT2 = new THREE.WebGLRenderTarget(SH, SH, { depthBuffer: false });
+const shadowCam = new THREE.OrthographicCamera(-7.2, 7.2, 5.2, -5.2, 0.5, 42);
+shadowCam.position.copy(KEY).multiplyScalar(20);
+shadowCam.up.set(0, 0, -1);
+shadowCam.lookAt(0, 0, 0);
+shadowCam.updateMatrixWorld(true);
+shadowCam.updateProjectionMatrix();
+const shadowMat4 = new THREE.Matrix4().multiplyMatrices(shadowCam.projectionMatrix, shadowCam.matrixWorldInverse);
+
+const blurScene = new THREE.Scene();
+const blurCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const blurMat = new THREE.ShaderMaterial({
+  uniforms: { uTex: { value: null }, uDir: { value: new THREE.Vector2() } },
+  vertexShader: shader('vs-blur'),
+  fragmentShader: shader('fs-blur'),
+  depthTest: false, depthWrite: false
+});
+blurScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat));
+
+function renderShadow() {
+  renderer.setRenderTarget(shadowRT);
+  renderer.setClearColor(0xffffff, 1);
+  renderer.clear();
+  renderer.render(shadowScene, shadowCam);
+  blurMat.uniforms.uTex.value = shadowRT.texture;
+  blurMat.uniforms.uDir.value.set(1.7 / SH, 0);
+  renderer.setRenderTarget(shadowRT2);
+  renderer.render(blurScene, blurCam);
+  blurMat.uniforms.uTex.value = shadowRT2.texture;
+  blurMat.uniforms.uDir.value.set(0, 1.7 / SH);
+  renderer.setRenderTarget(shadowRT);
+  renderer.render(blurScene, blurCam);
+  renderer.setRenderTarget(null);
+}
+
+// ---------------------------------------------------------------- table
+const table = new THREE.Mesh(
+  new THREE.PlaneGeometry(180, 180),
+  new THREE.ShaderMaterial({
+    uniforms: {
+      uShadow: { value: shadowRT.texture },
+      uShadowMat: { value: shadowMat4 },
+      uFar: { value: new THREE.Color(1, 1, 1) },
+      uShade: { value: new THREE.Color(0.972, 0.969, 0.964) }
+    },
+    vertexShader: shader('vs-table'),
+    fragmentShader: shader('fs-table')
+  })
+);
+table.rotation.x = -Math.PI / 2;
+table.renderOrder = -10;
+scene.add(table);
+// ---------------------------------------------------------------- bear geometry (one shared rest mesh)
+const rest = MESHER.build();
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(rest.P, 3));
+geo.setAttribute('normal', new THREE.BufferAttribute(rest.N, 3));
+geo.setAttribute('aW', new THREE.BufferAttribute(rest.W4, 4));
+const IF = new Float32Array(rest.NV * 4), SF = new Float32Array(rest.NV * 4);
+for (let i = 0; i < IF.length; i++) IF[i] = rest.I4[i];
+for (let v = 0; v < rest.NV; v++) { SF[v * 4] = rest.SI[v]; SF[v * 4 + 1] = rest.SW[v]; }
+geo.setAttribute('aI', new THREE.BufferAttribute(IF, 4));
+geo.setAttribute('aS', new THREE.BufferAttribute(SF, 4));
+geo.setAttribute('aThick', new THREE.BufferAttribute(rest.TH, 1));
+geo.setAttribute('aAX', new THREE.BufferAttribute(rest.AX, 3));
+geo.setAttribute('aOF', new THREE.BufferAttribute(rest.OF, 3));
+geo.setIndex(new THREE.BufferAttribute(rest.index, 1));
+geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6);
+
+const DEFORM = shader('vs-deform');
+const EMISSIVE = [
+  '{',
+  '  vec3 Vg = normalize(vViewPosition);',
+  '  float rim = 1.0 - clamp(dot(normal, Vg), 0.0, 1.0);',
+  '  float dg = vThick + rim * rim * 0.10;',
+  '  totalEmissiveRadiance += uCloudColor * (1.0 - exp(-uCloud * dg)) * uGlow;',
+  '}'
+].join(NL);
+const THICK_CHUNK = THREE.ShaderChunk.transmission_fragment.replace('material.thickness = thickness;', 'material.thickness = thickness * vThick;');
+
+function makeUniforms(fl) {
+  return {
+    uM: { value: new THREE.Matrix3() },
+    uMi: { value: new THREE.Matrix3() },
+    uT: { value: new Float32Array(NP * 3) },
+    uThin: { value: new Float32Array(NLINK).fill(1) },
+    uScale: { value: 1 },
+    uSigma: { value: new THREE.Vector3(fl.sigma[0], fl.sigma[1], fl.sigma[2]).multiplyScalar(0.85) },
+    uCloud: { value: 1.5 },
+    uCloudColor: { value: new THREE.Color(fl.cloud[0], fl.cloud[1], fl.cloud[2]) },
+    uGlow: { value: 0.2 },
+    uTint: { value: new THREE.Vector3(fl.shade[0], fl.shade[1], fl.shade[2]) },
+    uStrength: { value: 0.8 }
+  };
+}
+
+// the candy shell: transmission + refraction, absorption that deepens with the local thickness,
+// in-scattered light as emissive, and a glossy clearcoat
+function makeShell(fl, U) {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.09,
+    metalness: 0,
+    transmission: 1,
+    ior: 1.42,
+    thickness: 1,
+    attenuationDistance: 1,
+    attenuationColor: new THREE.Color(Math.exp(-fl.sigma[0] * 0.95), Math.exp(-fl.sigma[1] * 0.95), Math.exp(-fl.sigma[2] * 0.95)),
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    specularIntensity: 1,
+    envMapIntensity: 1.1
+  });
+  m.customProgramCacheKey = () => 'gummy-shell';
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uM = U.uM; sh.uniforms.uMi = U.uMi; sh.uniforms.uT = U.uT; sh.uniforms.uThin = U.uThin; sh.uniforms.uScale = U.uScale;
+    sh.uniforms.uCloud = U.uCloud; sh.uniforms.uCloudColor = U.uCloudColor; sh.uniforms.uGlow = U.uGlow;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>' + NL + DEFORM + NL + 'varying float vThick;')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = gummyNormal();' + NL + '#ifdef USE_TANGENT' + NL + 'vec3 objectTangent = vec3( tangent.xyz );' + NL + '#endif')
+      .replace('#include <begin_vertex>', 'vec3 transformed = gummyPos();' + NL + 'vThick = aThick * uScale;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>' + NL + 'varying float vThick;' + NL + 'uniform float uCloud;' + NL + 'uniform vec3 uCloudColor;' + NL + 'uniform float uGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + NL + EMISSIVE)
+      .replace('#include <transmission_fragment>', THICK_CHUNK);
+  };
+  return m;
+}
+
+// drawn into the opaque list with multiply blending, so it lands in three's transmission buffer:
+// that is what lets you see one bear through another, and it carries the absorption of the
+// bear's own body
+function makeTint(U) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uM: U.uM, uMi: U.uMi, uT: U.uT, uThin: U.uThin, uScale: U.uScale, uSigma: U.uSigma, uCloud: U.uCloud },
+    vertexShader: DEFORM + NL + shader('vs-tint'),
+    fragmentShader: shader('fs-tint'),
+    transparent: false, depthWrite: false, depthTest: true, side: THREE.FrontSide,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor
+  });
+}
+
+function makeShadowMat(U) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uM: U.uM, uMi: U.uMi, uT: U.uT, uThin: U.uThin, uScale: U.uScale, uTint: U.uTint, uStrength: U.uStrength },
+    vertexShader: DEFORM + NL + shader('vs-shadow'),
+    fragmentShader: shader('fs-shadow'),
+    depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor
+  });
+}
+
+const views = [];
+function makeView(b) {
+  const fl = FLAVORS[b.flavor % FLAVORS.length];
+  const U = makeUniforms(fl);
+  const shell = new THREE.Mesh(geo, makeShell(fl, U));
+  const tint = new THREE.Mesh(geo, makeTint(U));
+  const shadow = new THREE.Mesh(geo, makeShadowMat(U));
+  shell.frustumCulled = false; tint.frustumCulled = false; shadow.frustumCulled = false;
+  tint.renderOrder = 1;
+  shell.renderOrder = 2;
+  scene.add(tint);
+  scene.add(shell);
+  shadowScene.add(shadow);
+  return { bear: b, U: U, shell: shell, tint: tint, shadow: shadow, flavor: fl };
+}
+function dropView(v) {
+  scene.remove(v.tint); scene.remove(v.shell); shadowScene.remove(v.shadow);
+  v.shell.material.dispose(); v.tint.material.dispose(); v.shadow.material.dispose();
+}
+
+function updateView(v, b) {
+  const M = b.M, Mi = b.Mi, c = b.c, x = b.x, U = v.U;
+  U.uM.value.set(M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8]);
+  U.uMi.value.set(Mi[0], Mi[1], Mi[2], Mi[3], Mi[4], Mi[5], Mi[6], Mi[7], Mi[8]);
+  const T = U.uT.value;
+  for (let i = 0; i < NP; i++) {
+    const o = i * 3, rx = REST[o], ry = REST[o + 1], rz = REST[o + 2];
+    T[o] = x[o] - c[0] - (M[0] * rx + M[1] * ry + M[2] * rz);
+    T[o + 1] = x[o + 1] - c[1] - (M[3] * rx + M[4] * ry + M[5] * rz);
+    T[o + 2] = x[o + 2] - c[2] - (M[6] * rx + M[7] * ry + M[8] * rz);
+  }
+  const thin = U.uThin.value;
+  for (let l = 0; l < NLINK; l++) {
+    const a = LINKS[l][0] * 3, d = LINKS[l][1] * 3;
+    const dx = x[d] - x[a], dy = x[d + 1] - x[a + 1], dz = x[d + 2] - x[a + 2];
+    let k = Math.sqrt(LINK_REST[l] / (Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6));
+    if (k > 1.12) k = 1.12; else if (k < 0.4) k = 0.4;
+    thin[l] = k;
+  }
+  U.uScale.value = b.scale;
+  U.uStrength.value = 0.84 * Math.exp(-Math.max(0, c[1] - 0.62) * 0.5);
+  v.shell.position.set(c[0], c[1], c[2]);
+  v.tint.position.copy(v.shell.position);
+  v.shadow.position.copy(v.shell.position);
+}
+
+function syncViews() {
+  const bears = W.bears;
+  for (let i = views.length - 1; i >= 0; i--) {
+    if (bears.indexOf(views[i].bear) < 0) { dropView(views[i]); views.splice(i, 1); }
+  }
+  for (let k = 0; k < bears.length; k++) {
+    const b = bears[k];
+    let v = null;
+    for (let i = 0; i < views.length; i++) if (views[i].bear === b) { v = views[i]; break; }
+    if (!v) { v = makeView(b); views.push(v); }
+    updateView(v, b);
+  }
+}
+// ---------------------------------------------------------------- UI
+const swatchBox = $('swatches'), flavorName = $('flavorName'), cursor = $('cursor');
+let flavor = 0;
+FLAVORS.forEach((fl, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'swatch';
+  btn.type = 'button';
+  btn.title = fl.name;
+  btn.style.setProperty('--c', fl.css);
+  btn.setAttribute('aria-label', fl.name);
+  btn.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+  btn.addEventListener('click', () => {
+    flavor = i;
+    flavorName.textContent = fl.name;
+    for (let j = 0; j < swatchBox.children.length; j++) swatchBox.children[j].setAttribute('aria-pressed', j === i ? 'true' : 'false');
+  });
+  swatchBox.appendChild(btn);
+});
+const wobbleEl = $('wobble'), wobbleVal = $('wobbleVal');
+wobbleEl.addEventListener('input', () => {
+  W.wobble = wobbleEl.value / 100;
+  wobbleVal.textContent = wobbleEl.value;
+});
+$('pour').addEventListener('click', () => { PHYS.pour(5, flavor); });
+
+// ---------------------------------------------------------------- pointer
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(), fwd = new THREE.Vector3();
+function setRay(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  setRay(e);
+  const o = ray.ray.origin, d = ray.ray.direction;
+  const p = PHYS.pick(o.x, o.y, o.z, d.x, d.y, d.z, 1.05);
+  if (!p) return;
+  const b = p.bear, i = p.index;
+  const px = b.x[i * 3], py = b.x[i * 3 + 1], pz = b.x[i * 3 + 2];
+  camera.getWorldDirection(fwd);
+  plane.setFromNormalAndCoplanarPoint(fwd, hit.set(px, py, pz));
+  PHYS.grab(b, i, px, py, pz);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+  const fl = FLAVORS[b.flavor % FLAVORS.length];
+  cursor.style.setProperty('--grab', fl.css);
+  cursor.style.setProperty('--grabfill', fl.css + '22');
+  cursor.classList.add('grab');
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', (e) => {
+  cursor.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
+  if (!W.grabbed) return;
+  setRay(e);
+  if (ray.ray.intersectPlane(plane, hit)) PHYS.moveGrab(hit.x, hit.y, hit.z);
+});
+function release() {
+  if (!W.grabbed) return;
+  PHYS.release();
+  cursor.classList.remove('grab');
+}
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('pointerleave', () => { cursor.classList.add('hide'); });
+canvas.addEventListener('pointerenter', () => { cursor.classList.remove('hide'); });
+
+// ---------------------------------------------------------------- loop
+const stretchEl = $('stretch'), bouncesEl = $('bounces');
+let last = performance.now(), acc = 0, frameNo = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.05) dt = 0.05;
+  acc += dt;
+  let n = 0;
+  while (acc >= H && n < 16) { PHYS.step(H); acc -= H; n++; }
+  if (acc > H * 4) acc = 0;
+  syncViews();
+  if ((frameNo++ & 3) === 0) {
+    stretchEl.textContent = Math.max(100, Math.round(PHYS.metrics() * 100)) + '%';
+    bouncesEl.textContent = String(W.bounces);
+  }
+  renderShadow();
+  renderer.render(scene, camera);
+}
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const half = Math.min(3.35, Math.max(2.2, 2.6 * camera.aspect));
+  W.bx = half;
+  const tanH = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+  const dist = Math.max(7.4, (half + 0.35) / tanH);
+  // on a narrow screen the card takes the bottom of the page, so aim lower and keep the bears above it
+  const narrow = w <= 720;
+  const ty = narrow ? -1.1 : 0.78;
+  camera.position.set(0, ty + dist * 0.235, dist * 0.972);
+  camera.lookAt(0, ty, 0);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------------------------------------------------------------- boot
+for (let i = 0; i < 5; i++) {
+  const b = PHYS.spawn(i, -1.05 + (i - 2) * 0.95, 0.66, (i % 2 ? 0.34 : -0.28));
+  b.hopTimer = 1.2 + i * 0.8;
+}
+syncViews();
+$('fail').style.display = 'none';
+document.documentElement.dataset.ready = '1';
+requestAnimationFrame(frame);
+/*</app>*/
+
+</script>
+<script>
+setTimeout(function () {
+  if (!document.documentElement.dataset.ready) document.getElementById("fail").style.display = "block";
+}, 20000);
+</script>
+
+</body>
+</html>
